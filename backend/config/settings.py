@@ -122,7 +122,9 @@ if "*" in CORS_ALLOWED_ORIGINS or (
     not DEBUG and any("localhost" in origin or "127.0.0.1" in origin for origin in CORS_ALLOWED_ORIGINS)
 ):
     raise ImproperlyConfigured("CORS_ALLOWED_ORIGINS must contain only explicit allowed origins.")
-CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+CSRF_TRUSTED_ORIGINS = [
+    "https://moctest.pages.dev",
+    ]
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 SESSION_COOKIE_HTTPONLY = True
