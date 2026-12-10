@@ -1,0 +1,6 @@
+{
+  "name": "Mock Test Platform",
+  "description": "Full-featured online mock test platform for competitive exams featuring timed tests, question palette, analytics, and admin CSV bulk upload.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

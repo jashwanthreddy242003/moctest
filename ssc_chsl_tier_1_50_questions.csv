@@ -1,0 +1,51 @@
+﻿questionText,optionA,optionB,optionC,optionD,correctOption,explanation,subjectName,examName,difficulty,marks,negativeMarks
+What is 25% of 240?,50,60,70,80,B,25% of 240 = 240 × 25/100 = 60.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+A number is increased from 400 to 500. What is the percentage increase?,20%,25%,30%,40%,B,Increase = 100; percentage = 100/400 × 100 = 25%.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+"Find the average of 12, 18, 20 and 10.",14,15,16,17,B,Sum = 60 and 60/4 = 15.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+What is the HCF of 36 and 48?,6,8,12,16,C,The greatest common factor of 36 and 48 is 12.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+A train travels 180 km in 3 hours. What is its speed?,50 km/h,60 km/h,70 km/h,80 km/h,B,Speed = distance/time = 180/3 = 60 km/h.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+"If CP is ₹500 and SP is ₹600, find the profit percentage.",10%,15%,20%,25%,C,Profit = 100; profit% = 100/500 × 100 = 20%.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+What is 3/5 of 250?,100,125,150,175,C,250 × 3/5 = 150.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+The simple interest on ₹2000 at 5% per annum for 2 years is:,₹100,₹150,₹200,₹250,C,SI = PRT/100 = 2000×5×2/100 = ₹200.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+What is the square root of 144?,10,11,12,14,C,12 × 12 = 144.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+"If 8 pens cost ₹120, what is the cost of 5 pens?",₹60,₹75,₹80,₹90,B,"One pen costs ₹15, so 5 cost ₹75.",Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+A ratio is 3:5 and the total is 64. What is the smaller part?,18,21,24,27,C,Total parts = 8; smaller part = 64×3/8 = 24.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+What is 15 × 16?,220,230,240,250,C,15 × 16 = 240.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+A shop gives 10% discount on an article marked ₹800. Find the selling price.,₹700,₹720,₹740,₹760,B,Discount = ₹80; SP = ₹800 − ₹80 = ₹720.,Quantitative Aptitude,SSC CHSL Tier-1,Easy,1,0.33
+"Find the next number: 2, 4, 8, 16, ?",24,30,32,36,C,Each number is multiplied by 2.,General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+Which one is different from the others?,Apple,Mango,Banana,Carrot,D,Carrot is a vegetable; the others are fruits.,General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+"If CAT is coded as DBU, how is DOG coded?",EPH,EOH,FPH,DPG,A,"Each letter is shifted one position forward: D→E, O→P, G→H.",General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+Find the odd pair.,2-4,3-9,4-16,5-20,D,"In the first three, second number is the square of the first; 5² = 25, not 20.",General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+"If SOUTH is written as HTUOS, how is NORTH written?",HTRON,HTRON,NORTH,HTRON,A,The word is written in reverse order.,General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+"Complete the series: A, C, E, G, ?",H,I,J,K,B,"Letters increase by two positions: A, C, E, G, I.",General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+Book is related to Reading as Food is related to:,Cooking,Eating,Writing,Buying,B,A book is read; food is eaten.,General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+"If 5 + 3 = 28 and 4 + 2 = 18 using the same pattern, then 6 + 2 = ?",32,36,40,42,C,Pattern: a² + b²; 6² + 2² = 36 + 4 = 40.,General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+"A is taller than B, and B is taller than C. Who is shortest?",A,B,C,Cannot say,C,"Since A > B > C, C is shortest.",General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+"Find the missing number: 5, 10, 20, 40, ?",60,70,80,90,C,Each number is doubled.,General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+Which word cannot be formed from the letters of 'COMPUTER'?,COMPUTE,MUTE,COURT,PAPER,D,"PAPER needs two P letters, while COMPUTER has only one P.",General Intelligence,SSC CHSL Tier-1,Medium,1,0.33
+"If today is Monday, what day will it be after 10 days?",Wednesday,Thursday,Friday,Saturday,B,10 days after Monday is Thursday.,General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+"Find the missing letter: B, E, H, K, ?",M,N,O,P,B,"Letters increase by 3 positions: B, E, H, K, N.",General Intelligence,SSC CHSL Tier-1,Easy,1,0.33
+Choose the correctly spelt word.,Accomodation,Accommodation,Acommodation,Accommadation,B,The correct spelling is Accommodation.,English,SSC CHSL Tier-1,Easy,1,0.33
+Choose the synonym of 'Rapid'.,Slow,Fast,Weak,Late,B,Rapid means fast or quick.,English,SSC CHSL Tier-1,Easy,1,0.33
+Choose the antonym of 'Ancient'.,Old,Modern,Historic,Past,B,Modern is the opposite of ancient.,English,SSC CHSL Tier-1,Easy,1,0.33
+Fill in the blank: She ___ to school every day.,go,goes,going,gone,B,"With singular subject 'She', the present-tense verb is 'goes'.",English,SSC CHSL Tier-1,Easy,1,0.33
+Identify the noun: 'The boy kicked the ball.',kicked,the,boy,the ball,C,'Boy' is a noun naming a person.,English,SSC CHSL Tier-1,Easy,1,0.33
+Choose the correct passive voice: 'They built the bridge.',The bridge built them.,The bridge was built by them.,The bridge is built by them.,They were built by the bridge.,B,Simple past active changes to 'was/were + past participle' in passive voice.,English,SSC CHSL Tier-1,Medium,1,0.33
+Choose the correct article: He is ___ honest man.,a,an,the,no article,B,"'Honest' begins with a vowel sound, so 'an' is used.",English,SSC CHSL Tier-1,Easy,1,0.33
+Choose the synonym of 'Brief'.,Long,Short,Heavy,Wide,B,Brief means short in duration or length.,English,SSC CHSL Tier-1,Easy,1,0.33
+Choose the antonym of 'Expand'.,Increase,Extend,Contract,Grow,C,"Contract means to become smaller, opposite of expand.",English,SSC CHSL Tier-1,Easy,1,0.33
+Fill in the blank: He is good ___ mathematics.,in,at,on,for,B,The standard expression is 'good at'.,English,SSC CHSL Tier-1,Easy,1,0.33
+Choose the correctly arranged sentence: 'always / truth / speak / the'.,Truth always the speak.,Always speak the truth.,Speak always truth the.,The truth speak always.,B,The grammatically correct sentence is 'Always speak the truth.',English,SSC CHSL Tier-1,Easy,1,0.33
+One-word substitution: A person who writes poems is a:,Novelist,Poet,Editor,Singer,B,A person who writes poems is called a poet.,English,SSC CHSL Tier-1,Easy,1,0.33
+Who is known as the Father of the Indian Constitution?,Mahatma Gandhi,B. R. Ambedkar,Jawaharlal Nehru,Sardar Patel,B,Dr. B. R. Ambedkar chaired the Drafting Committee and is widely known as the Father of the Indian Constitution.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+What is the capital of India?,Mumbai,New Delhi,Kolkata,Chennai,B,New Delhi is the capital of India.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+Which planet is known as the Red Planet?,Earth,Mars,Jupiter,Venus,B,Mars appears reddish because of iron oxide on its surface.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+What is the national animal of India?,Lion,Tiger,Elephant,Peacock,B,The Bengal tiger is India's national animal.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+Which is the largest ocean in the world?,Atlantic Ocean,Indian Ocean,Pacific Ocean,Arctic Ocean,C,The Pacific Ocean is the largest ocean.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+Which gas is most abundant in Earth's atmosphere?,Oxygen,Nitrogen,Carbon dioxide,Hydrogen,B,Nitrogen makes up about 78% of Earth's atmosphere.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+Who was the first President of India?,Rajendra Prasad,S. Radhakrishnan,Zakir Husain,Jawaharlal Nehru,A,Dr. Rajendra Prasad was India's first President.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+Which organ purifies blood in the human body?,Heart,Lungs,Kidneys,Stomach,C,The kidneys filter waste and excess substances from blood.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+What is the currency of Japan?,Won,Yuan,Yen,Dollar,C,Japan's currency is the Japanese yen.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+Which vitamin is mainly produced in the skin through sunlight exposure?,Vitamin A,Vitamin B12,Vitamin C,Vitamin D,D,Sunlight enables the skin to synthesize vitamin D.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+The Constitution of India came into effect on:,15 August 1947,26 January 1950,26 November 1949,2 October 1950,B,The Constitution came into force on 26 January 1950.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
+Which is the longest river in India?,Yamuna,Godavari,Ganga,Narmada,C,The Ganga is generally regarded as the longest river within India.,General Awareness,SSC CHSL Tier-1,Easy,1,0.33
