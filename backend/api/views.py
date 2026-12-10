@@ -100,10 +100,18 @@ def _atomic_post(view):
 
 def _check_csrf(request):
     django_request = request._request
-    csrf_check = CsrfViewMiddleware(lambda unused_request: None)
+
+    class DebugCsrfMiddleware(CsrfViewMiddleware):
+        def _reject(self, request, reason):
+            logger.warning("CSRF validation failed: %s", reason)
+            return super()._reject(request, reason)
+
+    csrf_check = DebugCsrfMiddleware(lambda unused_request: None)
     csrf_check.process_request(django_request)
+
     if csrf_check.process_view(django_request, None, (), {}):
         return _api_error("CSRF verification failed.", 403)
+
     return None
 
 

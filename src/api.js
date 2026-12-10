@@ -1,7 +1,7 @@
 let csrfToken;
 
 async function getCsrfToken() {
-  const response = await fetch('/api/auth/csrf', { credentials: 'include' });
+  const response = await fetch('${API_BASE_URL}/api/auth/csrf', { credentials: 'include' });
   if (!response.ok) {
     throw new Error('Unable to initialize a secure session.');
   }
@@ -18,7 +18,8 @@ export async function apiFetch(url, options = {}) {
     headers.set('X-CSRFToken', csrfToken || await getCsrfToken());
   }
 
-  return fetch(url, {
+  return fetch(url, ('${API_BASE_URL}${url}',
+    {
     ...options,
     method,
     headers,
