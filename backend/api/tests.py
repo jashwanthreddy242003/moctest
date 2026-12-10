@@ -1,8 +1,10 @@
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 
 from django.test import Client, SimpleTestCase
 from django.urls import resolve
+from django.utils import timezone
 from rest_framework.test import APIRequestFactory, force_authenticate
 
 from .authentication import PlatformSessionAuthentication, PlatformUser
@@ -282,6 +284,7 @@ class AttemptDraftPersistenceTests(SimpleTestCase):
 
     def test_upgrades_an_existing_draft_to_the_new_duration_without_resetting_elapsed_time(self):
         question_ids = [f"q-{index}" for index in range(160)]
+        created_at = timezone.now() - timedelta(seconds=60)
         legacy_draft = {
             "id": "draft-old",
             "exam_id": "exam-1",
@@ -290,13 +293,15 @@ class AttemptDraftPersistenceTests(SimpleTestCase):
             "question_ids": question_ids,
             "question_states": {},
             "current_index": 0,
-            "time_remaining": 600,
+            "expires_at": created_at + timedelta(seconds=600),
+            "created_at": created_at,
+            "updated_at": created_at,
             "allotted_duration_seconds": 600,
-            "updated_at_ms": 1000,
         }
         upgraded_draft = {
             **legacy_draft,
-            "time_remaining": 9600,
+            "expires_at": created_at + timedelta(seconds=9660),
+            "updated_at": timezone.now(),
             "allotted_duration_seconds": 9660,
         }
         request = APIRequestFactory().get(
@@ -312,8 +317,21 @@ class AttemptDraftPersistenceTests(SimpleTestCase):
             response = views.attempt_drafts(request)
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["draft"]["timeRemaining"], 9600)
-        self.assertEqual(query.call_args_list[1].args[1], [9660, "draft-old", "student-1"])
+        self.assertAlmostEqual(response.data["draft"]["timeRemaining"], 9600, delta=1)
+        update_params = query.call_args_list[1].args[1]
+        self.assertEqual(update_params[0], created_at + timedelta(seconds=9660))
+        self.assertEqual(update_params[2:], ["draft-old", "student-1"])
+        self.assertIn("expires_at = %s", query.call_args_list[1].args[0])
+
+    def test_postgresql_upserts_use_excluded_values(self):
+        with patch("api.views.connection", SimpleNamespace(vendor="postgresql")):
+            clause = views._upsert_clause(["title", "category_name"])
+
+        self.assertEqual(
+            clause,
+            "ON CONFLICT (id) DO UPDATE SET title = EXCLUDED.title, "
+            "category_name = EXCLUDED.category_name",
+        )
 
     def test_creates_draft_from_questions_matching_the_requested_paper(self):
         request = APIRequestFactory().post(

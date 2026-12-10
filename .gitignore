@@ -5,6 +5,7 @@ __pycache__/
 *.py[cod]
 build/
 dist/
+backend/staticfiles/
 coverage/
 .DS_Store
 *.log

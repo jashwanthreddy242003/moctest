@@ -4,7 +4,7 @@
 
 - Frontend: React, JavaScript, Vite, and Tailwind CSS
 - Backend: Python, Django, and Django REST Framework
-- Database: MySQL
+- Database: MySQL for local development; MySQL or PostgreSQL in production
 
 ## Setup
 
@@ -32,12 +32,37 @@ for submitted tests. Student attempt history is scoped to the signed-in account.
 React administrator access requires an existing administrator account in the platform's
 `users` table; registering through the student form never grants administrator access.
 
-For production, build the frontend with `npm run build` and run the Django application using a production WSGI server.
-Set `DJANGO_DEBUG=false`, a private `DJANGO_SECRET_KEY`, `DJANGO_ALLOWED_HOSTS`, and
-an explicit `CORS_ALLOWED_ORIGINS` allowlist for the deployed frontend. Production startup
-rejects missing secrets/allowlists and localhost or wildcard CORS origins. HTTPS should be
-terminated at the production proxy; session and CSRF cookies are marked secure when debug
-is disabled.
+## Free demo deployment
+
+The repository includes a Render blueprint for Django and PostgreSQL, plus a Cloudflare Pages
+Function that proxies `/api/*` to Render. The proxy keeps the browser API and session cookies
+same-origin; configure `API_ORIGIN` in Cloudflare Pages to the Render service URL
+(for example, `https://mocktest-platform-api.onrender.com`).
+
+1. Push the deployment changes to the GitHub `main` branch.
+2. In Render, create a new Blueprint from the repository and apply `render.yaml`.
+   It creates a free web service and PostgreSQL database, runs Django migrations and
+   initializes the platform schema and bundled demo questions on startup.
+   To enable the React administrator panel, set `PLATFORM_ADMIN_EMAIL`,
+   `PLATFORM_ADMIN_PASSWORD` (at least 12 characters), and optionally
+   `PLATFORM_ADMIN_NAME` in the Render service environment. Enter these values
+   directly in Render, never in GitHub or this repository. When configured, startup
+   creates or updates that platform admin account.
+3. In Cloudflare Pages, create a Pages project from the same repository, use the root
+   directory, the `npm run build` build command, and `dist` as the output directory.
+4. Add `API_ORIGIN` to the Cloudflare Pages environment variables for both production
+   and preview builds, using the Render service URL. Then redeploy the Pages project.
+
+The blueprint sets `DJANGO_SECRET_KEY` using Render's generated secret. Do not put
+production secrets in GitHub or this repository. Render's free web services sleep after
+inactivity, and its free PostgreSQL database is temporary (currently 30 days); use this
+only as a demo, not for durable exam records. Free-tier limits can change.
+
+For other production hosts, set `DJANGO_DEBUG=false`, a private `DJANGO_SECRET_KEY`,
+`DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, and either `DATABASE_URL` for PostgreSQL
+or the `MYSQL_*` variables. Production startup rejects missing secrets/allowlists and
+localhost or wildcard CORS origins. HTTPS is required; session and CSRF cookies are marked
+secure when debug is disabled.
 
 ## Student API
 
@@ -71,5 +96,5 @@ authenticated, owner-scoped result responses (administrators may view reports).
 Run `npm run build` for the frontend and `python backend/manage.py check`,
 `python backend/manage.py makemigrations --check --dry-run`,
 `python backend/manage.py migrate --check`, and `python backend/manage.py test api.tests`
-for backend checks. The MySQL schema is maintained in `schema.sql`; use the admin
-database initialization action to apply its safe additive upgrades.
+for backend checks. The MySQL schema is maintained in `schema.sql`; PostgreSQL uses
+`schema_postgres.sql` and the `initialize_platform_database` management command.

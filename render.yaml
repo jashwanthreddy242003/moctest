@@ -1,0 +1,26 @@
+databases:
+  - name: mocktest-platform-db
+    databaseName: mocktest_platform
+    user: mocktest_platform
+    plan: free
+
+services:
+  - type: web
+    name: mocktest-platform-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python backend/manage.py collectstatic --noinput
+    startCommand: python backend/manage.py migrate --noinput && python backend/manage.py initialize_platform_database --seed-demo-data && gunicorn --chdir backend config.wsgi:application --bind 0.0.0.0:$PORT
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mocktest-platform-db
+          property: connectionString
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "false"
+      - key: DJANGO_ALLOWED_HOSTS
+        value: mocktest-platform-api.onrender.com
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://mocktest-platform.pages.dev

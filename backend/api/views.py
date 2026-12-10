@@ -6,6 +6,7 @@ import os
 import re
 import time
 import uuid
+from datetime import timedelta
 from functools import wraps
 
 import pymysql
@@ -14,6 +15,7 @@ from django.conf import settings
 from django.contrib.auth.hashers import check_password, make_password
 from django.db import DatabaseError, connection, transaction
 from django.middleware.csrf import CsrfViewMiddleware, get_token
+from django.utils import timezone
 from rest_framework.decorators import api_view, authentication_classes, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
@@ -38,6 +40,18 @@ def _query(sql, params=()):
     with connection.cursor() as cursor:
         cursor.execute(sql, params)
         return _rows(cursor) if cursor.description else []
+
+
+def _upsert_clause(update_columns):
+    if connection.vendor == "postgresql":
+        assignments = ", ".join(
+            f"{column} = EXCLUDED.{column}" for column in update_columns
+        )
+        return f"ON CONFLICT (id) DO UPDATE SET {assignments}"
+    assignments = ", ".join(
+        f"{column} = VALUES({column})" for column in update_columns
+    )
+    return f"ON DUPLICATE KEY UPDATE {assignments}"
 
 
 def _password_matches(password, stored_hash):
@@ -309,7 +323,9 @@ def _db_status():
         cursor.execute("SELECT 1")
         for table in names:
             try:
-                cursor.execute(f"SELECT COUNT(*) FROM `{table}`")
+                cursor.execute(
+                    f"SELECT COUNT(*) FROM {connection.ops.quote_name(table)}"
+                )
                 counts[table] = int(cursor.fetchone()[0])
             except DatabaseError as error:
                 logger.error("Database status query failed for %s", table, exc_info=True)
@@ -351,9 +367,14 @@ def db_status(request):
 @authentication_classes([PlatformSessionAuthentication])
 @permission_classes([IsAdminUser])
 def schema_sql(request):
-    path = settings.PROJECT_ROOT / "schema.sql"
+    schema_name = (
+        "schema_postgres.sql"
+        if connection.vendor == "postgresql"
+        else "schema.sql"
+    )
+    path = settings.PROJECT_ROOT / schema_name
     if not path.is_file():
-        return Response({"error": "schema.sql not found"}, status=404)
+        return Response({"error": f"{schema_name} not found"}, status=404)
     from django.http import HttpResponse
 
     return HttpResponse(path.read_text(encoding="utf-8"), content_type="text/plain")
@@ -363,6 +384,20 @@ def schema_sql(request):
 @authentication_classes([PlatformSessionAuthentication])
 @permission_classes([IsAdminUser])
 def initialize_database(request):
+    if connection.vendor == "postgresql":
+        from .database_setup import initialize_postgresql_database
+
+        try:
+            initialize_postgresql_database()
+            status = _db_status()
+            return Response({
+                "success": True,
+                "message": "PostgreSQL database and all tables initialized successfully.",
+                "verification": status,
+            })
+        except Exception as error:
+            return _database_error(error)
+
     schema_path = settings.PROJECT_ROOT / "schema.sql"
     if not schema_path.is_file():
         return _api_error("schema.sql not found in project root", 404)
@@ -1064,8 +1099,7 @@ def bulk_questions(request):
                             description, duration_minutes, total_marks, passing_marks,
                             negative_marking_ratio, marks_per_question, difficulty, badge, is_popular)
                         VALUES (%s, %s, 'cat-competitive', 'Competitive Exams', '', %s, %s, %s, %s, %s, %s, %s, '', FALSE)
-                        ON DUPLICATE KEY UPDATE title = VALUES(title), category_name = VALUES(category_name)
-                    """, [
+                    """ + _upsert_clause(["title", "category_name"]), [
                         exam_id, exam_name, f"Imported from CSV: {exam_name}",
                         int(question.get("duration_minutes") or question.get("durationMinutes") or 60),
                         int(question.get("total_marks") or question.get("totalMarks") or len(submitted)),
@@ -1077,21 +1111,20 @@ def bulk_questions(request):
                     cursor.execute("""
                         INSERT INTO subjects (id, exam_id, name, description)
                         VALUES (%s, %s, %s, %s)
-                        ON DUPLICATE KEY UPDATE exam_id = VALUES(exam_id), name = VALUES(name)
-                    """, [subject_id, exam_id, subject_name, f"Imported subject for {exam_name}"])
+                    """ + _upsert_clause(["exam_id", "name"]), [
+                        subject_id, exam_id, subject_name, f"Imported subject for {exam_name}",
+                    ])
                     cursor.execute("""
                         INSERT INTO questions (id, exam_id, subject_id, question_text, option_a, option_b,
                             option_c, option_d, correct_answer_index, explanation, difficulty, marks,
                             negative_marks, topic_name, question_year, paper_name, source)
                         VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                        ON DUPLICATE KEY UPDATE exam_id = VALUES(exam_id), subject_id = VALUES(subject_id),
-                            question_text = VALUES(question_text), option_a = VALUES(option_a),
-                            option_b = VALUES(option_b), option_c = VALUES(option_c), option_d = VALUES(option_d),
-                            correct_answer_index = VALUES(correct_answer_index), explanation = VALUES(explanation),
-                            difficulty = VALUES(difficulty), marks = VALUES(marks), negative_marks = VALUES(negative_marks),
-                            topic_name = VALUES(topic_name), question_year = VALUES(question_year),
-                            paper_name = VALUES(paper_name), source = VALUES(source)
-                    """, [
+                    """ + _upsert_clause([
+                        "exam_id", "subject_id", "question_text", "option_a",
+                        "option_b", "option_c", "option_d", "correct_answer_index",
+                        "explanation", "difficulty", "marks", "negative_marks",
+                        "topic_name", "question_year", "paper_name", "source",
+                    ]), [
                         question_id, exam_id, subject_id, text, *options, correct_index,
                         _text(question.get("explanation")) or None, difficulty,
                         float(question.get("marks") or 1), float(question.get("negative_marks") or question.get("negativeMarks") or 0.33),
@@ -1102,7 +1135,7 @@ def bulk_questions(request):
                     saved += 1
         return Response({
             "success": True, "count": saved, "questions_added": saved,
-            "message": f"{saved} questions saved to MySQL successfully.",
+            "message": f"{saved} questions saved to the database successfully.",
         })
     except DatabaseError as error:
         return _database_error(error)
@@ -1292,14 +1325,14 @@ def attempts(request):
         if set(question_ids) != available_ids:
             return _api_error("The submitted question set does not match this test.", 400)
         owned_draft = _query("""
-                SELECT id, question_ids,
-                       TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), expires_at) AS time_remaining,
-                       TIMESTAMPDIFF(SECOND, created_at, expires_at) AS allotted_duration_seconds
+                SELECT id, question_ids, expires_at, created_at, updated_at
                 FROM attempt_drafts
                 WHERE id = %s AND user_id = %s AND exam_id = %s
-                  AND subject_id <=> %s AND paper_name = %s
+                  AND (subject_id = %s OR (subject_id IS NULL AND %s IS NULL))
                 LIMIT 1 FOR UPDATE
-            """, [draft_id, request.user.id, exam_id, subject_id, paper_name])
+            """, [
+                draft_id, request.user.id, exam_id, subject_id, subject_id, paper_name,
+            ])
         if not owned_draft:
             existing_attempt = _query("""
                 SELECT * FROM test_attempts
@@ -1312,6 +1345,7 @@ def attempts(request):
                 })
             else:
                 return _api_error("The active test draft could not be verified.", 400)
+        owned_draft[0] = _attempt_draft_time_fields(owned_draft[0])
         pinned_question_ids = _decode_json(owned_draft[0].get("question_ids"), [])
         if set(map(str, pinned_question_ids)) != set(question_ids):
             return _api_error("Submitted questions do not match the started test.", 400)
@@ -1446,8 +1480,8 @@ def subject_analytics(request):
             SELECT s.id AS subject_id, s.name AS subject_name,
                    COUNT(sr.question_id) AS total_questions,
                    SUM(CASE WHEN sr.selected_option IS NOT NULL THEN 1 ELSE 0 END) AS attempted,
-                   SUM(CASE WHEN sr.is_correct = 1 THEN 1 ELSE 0 END) AS correct,
-                   SUM(CASE WHEN sr.selected_option IS NOT NULL AND sr.is_correct = 0 THEN 1 ELSE 0 END) AS incorrect,
+                   SUM(CASE WHEN sr.is_correct = TRUE THEN 1 ELSE 0 END) AS correct,
+                   SUM(CASE WHEN sr.selected_option IS NOT NULL AND sr.is_correct = FALSE THEN 1 ELSE 0 END) AS incorrect,
                    SUM(CASE WHEN sr.selected_option IS NULL THEN 1 ELSE 0 END) AS skipped,
                    SUM(sr.marks_awarded) AS score, SUM(q.marks) AS max_score,
                    COUNT(DISTINCT ta.id) AS attempt_count
@@ -1493,6 +1527,27 @@ def _decode_json(value, fallback):
         return fallback
 
 
+def _attempt_draft_time_fields(row):
+    expires_at = row.get("expires_at")
+    created_at = row.get("created_at")
+    updated_at = row.get("updated_at")
+    if expires_at is None or created_at is None:
+        return row
+    now = timezone.now()
+    if timezone.is_naive(expires_at):
+        expires_at = timezone.make_aware(expires_at, timezone.get_current_timezone())
+    if timezone.is_naive(created_at):
+        created_at = timezone.make_aware(created_at, timezone.get_current_timezone())
+    if updated_at is not None and timezone.is_naive(updated_at):
+        updated_at = timezone.make_aware(updated_at, timezone.get_current_timezone())
+    return {
+        **row,
+        "time_remaining": int((expires_at - now).total_seconds()),
+        "allotted_duration_seconds": int((expires_at - created_at).total_seconds()),
+        "updated_at_ms": int(updated_at.timestamp() * 1000) if updated_at else 0,
+    }
+
+
 def _format_attempt_draft(row):
     return {
         "id": str(row["id"]),
@@ -1515,22 +1570,27 @@ def _ensure_attempt_draft_duration(row, user_id):
     if allotted_duration_seconds == duration_seconds:
         return row
 
+    created_at = row.get("created_at")
+    if created_at is None:
+        return None
+    if timezone.is_naive(created_at):
+        created_at = timezone.make_aware(created_at, timezone.get_current_timezone())
+    now = timezone.now()
     _query("""
         UPDATE attempt_drafts
-        SET expires_at = DATE_ADD(created_at, INTERVAL %s SECOND)
+        SET expires_at = %s, updated_at = %s
         WHERE id = %s AND user_id = %s
-    """, [duration_seconds, row["id"], user_id])
+    """, [
+        created_at + timedelta(seconds=duration_seconds), now, row["id"], user_id,
+    ])
     updated = _query("""
         SELECT id, exam_id, subject_id, paper_name, question_ids,
-               question_states, current_index,
-               TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), expires_at) AS time_remaining,
-               TIMESTAMPDIFF(SECOND, created_at, expires_at) AS allotted_duration_seconds,
-               CAST(UNIX_TIMESTAMP(updated_at) * 1000 AS UNSIGNED) AS updated_at_ms
+               question_states, current_index, expires_at, created_at, updated_at
         FROM attempt_drafts
         WHERE id = %s AND user_id = %s
         LIMIT 1
     """, [row["id"], user_id])
-    return updated[0] if updated else None
+    return _attempt_draft_time_fields(updated[0]) if updated else None
 
 
 def _load_attempt_result(attempt_row):
@@ -1550,7 +1610,7 @@ def _load_attempt_result(attempt_row):
         FROM student_responses sr
         LEFT JOIN questions q ON q.id = sr.question_id
         LEFT JOIN subjects s ON s.id = q.subject_id
-        WHERE sr.attempt_id = %s ORDER BY sr.id ASC FOR UPDATE
+        WHERE sr.attempt_id = %s ORDER BY sr.id ASC
     """, [attempt_row["id"]])
     return _format_attempt(rows[0], responses)
 
@@ -1568,18 +1628,18 @@ def attempt_drafts(request):
         try:
             rows = _query("""
                 SELECT id, exam_id, subject_id, paper_name, question_ids,
-                       question_states, current_index,
-                       TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), expires_at) AS time_remaining,
-                       TIMESTAMPDIFF(SECOND, created_at, expires_at) AS allotted_duration_seconds,
-                       CAST(UNIX_TIMESTAMP(updated_at) * 1000 AS UNSIGNED) AS updated_at_ms
+                       question_states, current_index, expires_at, created_at, updated_at
                 FROM attempt_drafts
-                WHERE user_id = %s AND exam_id = %s AND subject_id <=> %s
+                WHERE user_id = %s AND exam_id = %s
+                  AND (subject_id = %s OR (subject_id IS NULL AND %s IS NULL))
                   AND paper_name = %s
                 ORDER BY updated_at DESC LIMIT 1
-            """, [request.user.id, exam_id, subject_id, paper_name])
+            """, [request.user.id, exam_id, subject_id, subject_id, paper_name])
             if not rows:
                 return Response({"draft": None})
-            draft = _ensure_attempt_draft_duration(rows[0], request.user.id)
+            draft = _ensure_attempt_draft_duration(
+                _attempt_draft_time_fields(rows[0]), request.user.id
+            )
             return Response({"draft": _format_attempt_draft(draft) if draft else None})
         except DatabaseError as error:
             return _database_error(error)
@@ -1632,10 +1692,11 @@ def attempt_drafts(request):
                 (id, user_id, exam_id, subject_id, paper_name, question_ids,
                  question_states, current_index, expires_at)
             VALUES (%s, %s, %s, %s, %s, %s, %s, 0,
-                    DATE_ADD(UTC_TIMESTAMP(), INTERVAL %s SECOND))
+                    %s)
         """, [
             draft_id, request.user.id, exam_id, subject_id, paper_name,
-            json.dumps(question_ids), json.dumps(initial_states), duration_seconds,
+            json.dumps(question_ids), json.dumps(initial_states),
+            timezone.now() + timedelta(seconds=duration_seconds),
         ])
         return Response({
             "draft": {
@@ -1662,10 +1723,7 @@ def attempt_draft_detail(request, draft_id):
     try:
         rows = _query("""
             SELECT id, exam_id, subject_id, paper_name, question_ids,
-                   question_states, current_index,
-                   TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), expires_at) AS time_remaining,
-                   TIMESTAMPDIFF(SECOND, created_at, expires_at) AS allotted_duration_seconds,
-                   CAST(UNIX_TIMESTAMP(updated_at) * 1000 AS UNSIGNED) AS updated_at_ms
+                   question_states, current_index, expires_at, created_at, updated_at
             FROM attempt_drafts
             WHERE id = %s AND user_id = %s
             LIMIT 1
@@ -1677,7 +1735,9 @@ def attempt_draft_detail(request, draft_id):
                 draft_id, request.user.id,
             ])
             return Response({"success": True})
-        draft_row = _ensure_attempt_draft_duration(rows[0], request.user.id)
+        draft_row = _ensure_attempt_draft_duration(
+            _attempt_draft_time_fields(rows[0]), request.user.id
+        )
         if not draft_row:
             return _api_error("This test draft is no longer available.", 404)
         draft = _format_attempt_draft(draft_row)
@@ -1720,22 +1780,24 @@ def attempt_draft_detail(request, draft_id):
             }
         _query("""
             UPDATE attempt_drafts
-            SET question_states = %s, current_index = %s
-            WHERE id = %s AND user_id = %s AND expires_at > UTC_TIMESTAMP()
-        """, [json.dumps(normalized_states), current_index, draft_id, request.user.id])
+            SET question_states = %s, current_index = %s, updated_at = CURRENT_TIMESTAMP
+            WHERE id = %s AND user_id = %s AND expires_at > %s
+        """, [
+            json.dumps(normalized_states), current_index, draft_id, request.user.id,
+            timezone.now(),
+        ])
         updated = _query("""
             SELECT id, exam_id, subject_id, paper_name, question_ids,
-                   question_states, current_index,
-                   TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), expires_at) AS time_remaining,
-                   TIMESTAMPDIFF(SECOND, created_at, expires_at) AS allotted_duration_seconds,
-                   CAST(UNIX_TIMESTAMP(updated_at) * 1000 AS UNSIGNED) AS updated_at_ms
+                   question_states, current_index, expires_at, created_at, updated_at
             FROM attempt_drafts
             WHERE id = %s AND user_id = %s
             LIMIT 1
         """, [draft_id, request.user.id])
         if not updated:
             return _api_error("The test time has expired.", 410)
-        return Response({"draft": _format_attempt_draft(updated[0])})
+        return Response({
+            "draft": _format_attempt_draft(_attempt_draft_time_fields(updated[0]))
+        })
     except DatabaseError as error:
         return _database_error(error)
 
