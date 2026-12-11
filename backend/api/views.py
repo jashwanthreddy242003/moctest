@@ -1339,7 +1339,7 @@ def attempts(request):
                   AND (subject_id = %s OR (subject_id IS NULL AND %s IS NULL))
                 LIMIT 1 FOR UPDATE
             """, [
-                draft_id, request.user.id, exam_id, subject_id, subject_id, paper_name,
+                draft_id, request.user.id, exam_id, subject_id, subject_id, 
             ])
         if not owned_draft:
             existing_attempt = _query("""
